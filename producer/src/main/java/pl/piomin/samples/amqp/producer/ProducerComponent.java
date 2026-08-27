@@ -21,5 +21,5 @@ public class ProducerComponent {
 	public void sendToDirect() {
 		service.send("trx-events-direct");
 	}
-	
+
 }

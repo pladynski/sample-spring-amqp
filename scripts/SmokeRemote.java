@@ -1,38 +1,47 @@
-import com.hypertube.sdk.InvocationContext;
-import com.hypertube.sdk.RuntimeBridge;
+import pl.piomin.services.amqp.listener.ProducerClient;
+import pl.piomin.services.amqp.listener.SampleMessage;
 
 /**
- * Separate-JVM caller. Talks to listener Graftcode node over WS.
+ * Separate-JVM caller. Talks to producer Graftcode node over WS.
+ * Must not load ProducerApplication / ProducerService into this process.
  */
 public class SmokeRemote {
 
 	public static void main(String[] args) {
 		long callerPid = ProcessHandle.current().pid();
-		String listenerHost = env("LISTENER_GRAFT_HOST", "ws://localhost:19380/ws");
-		System.out.println("== Graftcode min smoke (remote listener) ==");
+		String producerHost = env("PRODUCER_GRAFT_HOST", "ws://localhost:19380/ws");
+		System.out.println("== Graftcode min smoke (remote producer, original ProducerService) ==");
 		System.out.println("caller pid          = " + callerPid);
-		System.out.println("listener host       = " + listenerHost);
+		System.out.println("producer host       = " + producerHost);
 
-		InvocationContext facade = RuntimeBridge.webSocket(
-				new com.hypertube.utils.connectiondata.WsConnectionData(listenerHost))
-				.jvm().getType("pl.piomin.services.amqp.listener.ListenerFacade").execute();
+		ProducerClient producer = new ProducerClient(producerHost);
 
-		long hostPid = ((Number) facade.invokeStaticMethod("hostPid").execute().getValue()).longValue();
-		System.out.println("listener.hostPid()  = " + hostPid);
+		long producerPid = producer.hostPid();
+		System.out.println("producer.hostPid()  = " + producerPid);
 
-		if (hostPid == callerPid) {
-			fail("listener.hostPid() equals caller pid — call stayed in-process");
+		if (producerPid == callerPid) {
+			fail("producer.hostPid() equals caller pid — call stayed in-process");
 		}
 
-		Object result = facade.invokeStaticMethod("onTopicMessage",
-				Integer.valueOf(1), "abc", "topic").execute().getValue();
-		System.out.println("onTopicMessage(1,\"abc\",\"topic\") = " + result);
-		if (result == null || !String.valueOf(result).startsWith("OK:1")) {
-			fail("expected OK:1, got " + result);
+		SampleMessage topic = producer.sendToTopic();
+		System.out.println("ProducerClient.sendToTopic() id=" + topic.getId()
+				+ " message=" + topic.getMessage() + " type=" + topic.getType());
+		if (topic.getId() == null || topic.getId().intValue() < 1) {
+			fail("expected SampleMessage id >= 1 from ProducerService counter");
+		}
+		if (!"abc".equals(topic.getMessage())) {
+			fail("expected original message body 'abc', got " + topic.getMessage());
 		}
 
-		System.out.println("REMOTE PROOF: caller pid=" + callerPid + " listener pid=" + hostPid
-				+ " — SmokeRemote crossed WS to other process.");
+		SampleMessage direct = producer.sendToDirect();
+		System.out.println("ProducerClient.sendToDirect() id=" + direct.getId()
+				+ " message=" + direct.getMessage() + " type=" + direct.getType());
+		if (direct.getId() == null || direct.getId().intValue() <= topic.getId().intValue()) {
+			fail("expected counter to increment across remote calls");
+		}
+
+		System.out.println("REMOTE PROOF: caller pid=" + callerPid + " producer pid=" + producerPid
+				+ " — ProducerClient crossed WS to the producer process.");
 		System.out.println("SMOKE TEST PASSED");
 		System.exit(0);
 	}
