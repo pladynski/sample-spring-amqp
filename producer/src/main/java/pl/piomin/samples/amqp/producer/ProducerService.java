@@ -3,6 +3,7 @@ package pl.piomin.samples.amqp.producer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.concurrent.atomic.AtomicInteger;
@@ -14,15 +15,22 @@ public class ProducerService {
 
     AtomicInteger counter = new AtomicInteger();
 
-    private final RabbitTemplate rabbitTemplate;
+    private RabbitTemplate rabbitTemplate;
 
-    public ProducerService(RabbitTemplate rabbitTemplate) {
+    public ProducerService() {
+    }
+
+    @Autowired(required = false)
+    public void setRabbitTemplate(RabbitTemplate rabbitTemplate) {
         this.rabbitTemplate = rabbitTemplate;
     }
 
-    public void send(String destination) {
+    public SampleMessage send(String destination) {
         SampleMessage msg = new SampleMessage(counter.incrementAndGet(), "abc", "topic");
-        rabbitTemplate.convertAndSend(destination, null, msg);
+        if (rabbitTemplate != null) {
+            rabbitTemplate.convertAndSend(destination, null, msg);
+        }
         LOG.info("Sending message: {}", msg);
+        return msg;
     }
 }
