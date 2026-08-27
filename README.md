@@ -10,3 +10,12 @@
 In this project I'm demonstrating you the most interesting features of [Spring AMQP Project](https://spring.io/projects/spring-amqp) for building microservice-based architecture.
 
 1. How to run and monitor RabbitMQ on Kubernetes and integrate it with Spring Boot app through Spring AMQP project: [RabbitMQ Monitoring on Kubernetes](https://piotrminkowski.com/2020/09/29/rabbitmq-monitoring-on-kubernetes/)
+## Graftcode min-diff
+
+Listener runs as a Graftcode host (`gg`) exposing `ListenerFacade` on WebSocket **19380** / HTTP **19381**.
+Producer calls it remotely via `RuntimeBridge.webSocket` (`ws://localhost:19380/ws`) instead of RabbitTemplate.
+
+```bash
+./scripts/start-graft-listener.sh
+./scripts/smoke-graft-min.sh
+```
