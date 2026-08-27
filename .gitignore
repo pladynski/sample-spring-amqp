@@ -1,8 +1,6 @@
-/.project
-
-target/
-.graftcode/
-.cursor/
 # Project exclude paths
 /listener/target/
 /producer/target/
+target/
+.graftcode/
+.cursor/

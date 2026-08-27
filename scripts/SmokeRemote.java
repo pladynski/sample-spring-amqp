@@ -3,21 +3,21 @@ import pl.piomin.services.amqp.listener.SampleMessage;
 
 /**
  * Separate-JVM caller. Talks to producer Graftcode node over WS.
- * Must not load ProducerApplication / ProducerService into this process.
+ * Must not load ProducerApplication / ProducerService.
  */
 public class SmokeRemote {
 
 	public static void main(String[] args) {
 		long callerPid = ProcessHandle.current().pid();
 		String producerHost = env("PRODUCER_GRAFT_HOST", "ws://localhost:19380/ws");
-		System.out.println("== Graftcode min smoke (remote producer, original ProducerService) ==");
-		System.out.println("caller pid          = " + callerPid);
-		System.out.println("producer host       = " + producerHost);
+		System.out.println("== Graftcode min smoke (remote producer) ==");
+		System.out.println("caller pid           = " + callerPid);
+		System.out.println("producer host        = " + producerHost);
 
 		ProducerClient producer = new ProducerClient(producerHost);
 
 		long producerPid = producer.hostPid();
-		System.out.println("producer.hostPid()  = " + producerPid);
+		System.out.println("producer.hostPid()   = " + producerPid);
 
 		if (producerPid == callerPid) {
 			fail("producer.hostPid() equals caller pid — call stayed in-process");
@@ -26,18 +26,16 @@ public class SmokeRemote {
 		SampleMessage topic = producer.sendToTopic();
 		System.out.println("ProducerClient.sendToTopic() id=" + topic.getId()
 				+ " message=" + topic.getMessage() + " type=" + topic.getType());
-		if (topic.getId() == null || topic.getId().intValue() < 1) {
-			fail("expected SampleMessage id >= 1 from ProducerService counter");
-		}
-		if (!"abc".equals(topic.getMessage())) {
-			fail("expected original message body 'abc', got " + topic.getMessage());
+		if (topic.getId() == null || topic.getId().intValue() < 1
+				|| !"abc".equals(topic.getMessage()) || !"topic".equals(topic.getType())) {
+			fail("unexpected topic payload: " + topic);
 		}
 
 		SampleMessage direct = producer.sendToDirect();
 		System.out.println("ProducerClient.sendToDirect() id=" + direct.getId()
 				+ " message=" + direct.getMessage() + " type=" + direct.getType());
-		if (direct.getId() == null || direct.getId().intValue() <= topic.getId().intValue()) {
-			fail("expected counter to increment across remote calls");
+		if (direct.getId().intValue() <= topic.getId().intValue()) {
+			fail("expected counter to advance across remote sends");
 		}
 
 		System.out.println("REMOTE PROOF: caller pid=" + callerPid + " producer pid=" + producerPid

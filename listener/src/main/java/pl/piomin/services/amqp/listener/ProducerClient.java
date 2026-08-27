@@ -10,7 +10,8 @@ import com.hypertube.sdk.RuntimeBridge;
 
 /**
  * Listener-side client. Calls the remote producer node's Graftcode facade over
- * WebSocket. Producer counter and message creation live only on that node.
+ * WebSocket — same topology as receiving from RabbitMQ topic/direct exchanges.
+ * Producer counter and message creation live only on that node.
  */
 @Component
 public class ProducerClient {
@@ -42,7 +43,6 @@ public class ProducerClient {
 		return facade;
 	}
 
-	/** PID of the remote producer process (not this JVM). */
 	public long hostPid() {
 		Object value = facade().invokeStaticMethod("hostPid").execute().getValue();
 		return ((Number) value).longValue();

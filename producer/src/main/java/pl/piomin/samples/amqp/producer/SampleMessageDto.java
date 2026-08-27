@@ -17,7 +17,7 @@ public class SampleMessageDto {
 	}
 
 	public static SampleMessageDto from(SampleMessage msg) {
-		return new SampleMessageDto(msg.getId(), msg.getMessage(), msg.getType());
+		return new SampleMessageDto(msg.getId().intValue(), msg.getMessage(), msg.getType());
 	}
 
 	@Override

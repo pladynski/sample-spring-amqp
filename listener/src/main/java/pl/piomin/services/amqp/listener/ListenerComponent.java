@@ -23,13 +23,12 @@ public class ListenerComponent {
 	@Scheduled(fixedRate = 5000)
 	public void onTopicMessage() {
 		SampleMessage message = producer.sendToTopic();
-		LOG.info("Message received (topic): {}", message);
+		LOG.info("Message received: {}", message);
 	}
 
 	@Scheduled(fixedRate = 2000)
 	public void onDirectMessage() {
 		SampleMessage message = producer.sendToDirect();
-		LOG.info("Message received (direct): {}", message);
+		LOG.info("Message received: {}", message);
 	}
-
 }
